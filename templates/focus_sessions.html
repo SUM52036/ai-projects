@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}专注记录 - {{ config('system_name') or '专注自习室' }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.rank-1 { background: linear-gradient(135deg, #ffd700, #ffaa00); color: #fff; }
+.rank-2 { background: linear-gradient(135deg, #c0c0c0, #a0a0a0); color: #fff; }
+.rank-3 { background: linear-gradient(135deg, #cd7f32, #b87333); color: #fff; }
+.rank-badge { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.85rem; }
+.leaderboard-row { transition: background 0.2s; }
+.leaderboard-row:hover { background: #f8f9fa; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sel-heading mb-4">
+    <i class="bi bi-stopwatch sel-icon"></i>
+    <span>专注记录</span>
+</div>
+
+<!-- 学习排行榜（只排前 5 名，仅在专注记录第 1 页上方展示） -->
+{% if pagination.page == 1 %}
+<div class="card mb-4">
+    <div class="card-header bg-white border-bottom">
+        <span class="fw-bold"><i class="bi bi-trophy text-warning"></i> 学习排行榜</span>
+    </div>
+    <div class="card-body p-0">
+        {% if leaderboard %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 80px;">排名</th>
+                        <th>用户</th>
+                        <th class="text-center">专注次数</th>
+                        <th class="text-end">专注时长</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in leaderboard %}
+                    <tr class="leaderboard-row">
+                        <td class="text-center">
+                            {% if item.rank <= 3 %}
+                            <div class="rank-badge rank-{{ item.rank }} mx-auto">{{ item.rank }}</div>
+                            {% else %}
+                            <span class="text-muted fw-bold">{{ item.rank }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="align-middle">
+                            <span class="fw-bold">{{ item.username }}</span>
+                            {% if session.get('user_id') == item.user_id %}
+                            <span class="badge bg-primary ms-2">我</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center align-middle">{{ item.session_count }} 次</td>
+                        <td class="text-end align-middle fw-bold text-primary">
+                            {% if item.total_minutes >= 60 %}
+                                {{ item.total_minutes // 60 }} 小时 {{ item.total_minutes % 60 }} 分钟
+                            {% else %}
+                                {{ item.total_minutes }} 分钟
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="bi bi-trophy text-muted" style="font-size: 2rem;"></i>
+            <p class="text-muted mt-2 mb-0">本周暂无专注记录，快去开始学习吧！</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% if sessions %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>开始时间</th>
+                    <th>结束时间</th>
+                    <th>计划时长</th>
+                    <th>实际时长</th>
+                    <th>状态</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sessions %}
+                <tr>
+                    <td>{{ s.start_time[:16] if s.start_time else '-' }}</td>
+                    <td>{{ s.end_time[:16] if s.end_time else '-' }}</td>
+                    <td>{{ s.planned_minutes }} 分钟</td>
+                    <td>{{ s.actual_minutes or 0 }} 分钟</td>
+                    <td>
+                        <span class="badge bg-{{ 'success' if s.status == 'completed' else ('warning' if s.status == 'running' else 'secondary') }}">
+                            {% if s.status == 'completed' %}已完成
+                            {% elif s.status == 'running' %}进行中
+                            {% elif s.status == 'abandoned' %}已放弃
+                            {% else %}{{ s.status }}{% endif %}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        {% for p in range(1, pagination.pages + 1) %}
+        <li class="page-item {{ 'active' if p == pagination.page else '' }}">
+            <a class="page-link" href="{{ url_for('focus_sessions', page=p) }}">{{ p }}</a>
+        </li>
+        {% endfor %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-stopwatch text-muted" style="font-size: 3rem;"></i>
+    <p class="text-muted mt-3">暂无专注记录</p>
+</div>
+{% endif %}
+
+{% endblock %}

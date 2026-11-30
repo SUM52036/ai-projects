@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}个人中心 - {{ config('system_name') or '专注自习室' }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* 日历热力图 */
+.heatmap-cell { width: 12px; height: 12px; border-radius: 3px; background: #ebedf0; display: inline-block; }
+.heatmap-l1 { background: #c6e8d3; }
+.heatmap-l2 { background: #7bc896; }
+.heatmap-l3 { background: #3ba651; }
+.heatmap-l4 { background: #2a8a3e; }
+
+/* 月度专注时长柱状图 */
+.monthly-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding: 0 4px; }
+.monthly-bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+.monthly-bar { width: 100%; max-width: 36px; min-height: 4px; background: linear-gradient(180deg, #3b82f6, #1d4ed8); border-radius: 4px 4px 0 0; transition: height 0.3s; }
+.monthly-bar-label { font-size: 11px; color: #64748b; margin-top: 4px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sel-heading mb-4">
+    <i class="bi bi-person-circle sel-icon"></i>
+    <span>个人中心</span>
+</div>
+
+<!-- 顶部：个人信息卡片 -->
+<div class="card mb-4 border-0 shadow-sm">
+    <div class="card-body p-4">
+        <div class="row align-items-center">
+            <!-- 左侧：头像 + 用户名 -->
+            <div class="col-md-3 d-flex align-items-center">
+                <div class="profile-avatar me-3 flex-shrink-0">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <div>
+                    <h4 class="mb-1">{{ user.username }}</h4>
+                    <p class="text-muted small mb-1">
+                        <i class="bi bi-calendar3 me-1"></i>
+                        注册于 {{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '-' }}
+                    </p>
+                    {% if user.nickname %}
+                    <p class="text-muted small mb-1">
+                        <i class="bi bi-person-badge me-1"></i>{{ user.nickname }}
+                    </p>
+                    {% endif %}
+                    {% if user.phone %}
+                    <p class="text-muted small mb-1">
+                        <i class="bi bi-phone me-1"></i>{{ user.phone }}
+                    </p>
+                    {% endif %}
+                    {% if user.email %}
+                    <p class="text-muted small mb-0">
+                        <i class="bi bi-envelope me-1"></i>{{ user.email }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+            <!-- 右侧：4个统计数据 -->
+            <div class="col-md-9 mt-3 mt-md-0">
+                <div class="row g-3">
+                    <div class="col-3">
+                        <div class="text-center py-3 px-2 rounded" style="background: rgba(37, 99, 235, 0.06);">
+                            <div class="text-primary mb-1"><i class="bi bi-stopwatch fs-3"></i></div>
+                            <h4 class="mb-0">{{ total_focus }}</h4>
+                            <p class="text-muted small mb-0">专注次数</p>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-center py-3 px-2 rounded" style="background: rgba(16, 185, 129, 0.06);">
+                            <div class="text-success mb-1"><i class="bi bi-clock-history fs-3"></i></div>
+                            <h4 class="mb-0">
+                                {% if total_minutes >= 60 %}
+                                    {{ total_minutes // 60 }}h
+                                {% else %}
+                                    {{ total_minutes }}m
+                                {% endif %}
+                            </h4>
+                            <p class="text-muted small mb-0">总专注时长</p>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-center py-3 px-2 rounded" style="background: rgba(245, 158, 11, 0.06);">
+                            <div class="text-warning mb-1"><i class="bi bi-calendar-check fs-3"></i></div>
+                            <h4 class="mb-0">{{ total_reservations }}</h4>
+                            <p class="text-muted small mb-0">预约次数</p>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="text-center py-3 px-2 rounded" style="background: rgba(139, 92, 246, 0.06);">
+                            <div class="mb-1" style="color: #8b5cf6;"><i class="bi bi-fire fs-3"></i></div>
+                            <h4 class="mb-0">{{ streak_days }}</h4>
+                            <p class="text-muted small mb-0">连续学习</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 下方两列布局 -->
+<div class="row g-4">
+    <!-- 左列：资料编辑 + 修改密码 -->
+    <div class="col-md-5">
+        <!-- 资料编辑 -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom py-2">
+                <h6 class="mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>资料编辑</h6>
+            </div>
+            <div class="card-body p-3">
+                <form method="post">
+                    <input type="hidden" name="action" value="update_profile">
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1">昵称</label>
+                        <input type="text" class="form-control form-control-sm" name="nickname" value="{{ user.nickname or '' }}" placeholder="给自己起个昵称" maxlength="80">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small text-muted mb-1">手机号</label>
+                        <input type="tel" class="form-control form-control-sm" name="phone" value="{{ user.phone or '' }}" placeholder="11位手机号" maxlength="11" pattern="1[3-9][0-9]{9}" title="请输入正确的11位手机号">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted mb-1">邮箱</label>
+                        <input type="email" class="form-control form-control-sm" name="email" value="{{ user.email or '' }}" placeholder="example@mail.com" maxlength="120">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-check-lg me-1"></i> 保存资料
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 修改密码（缩小版） -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom py-2">
+                <h6 class="mb-0"><i class="bi bi-shield-lock text-primary me-2"></i>修改密码</h6>
+            </div>
+            <div class="card-body p-3">
+                <form method="post">
+                    <input type="hidden" name="action" value="change_password">
+                    <div class="mb-2">
+                        <input type="password" class="form-control form-control-sm" name="old_password" placeholder="原密码" required>
+                    </div>
+                    <div class="mb-2">
+                        <input type="password" class="form-control form-control-sm" name="new_password" placeholder="新密码（至少6位）" required minlength="6">
+                    </div>
+                    <div class="mb-3">
+                        <input type="password" class="form-control form-control-sm" name="confirm_password" placeholder="确认新密码" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-check-lg me-1"></i> 修改密码
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右列：学习数据 -->
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-bottom py-2">
+                <h6 class="mb-0"><i class="bi bi-bar-chart text-primary me-2"></i>学习数据</h6>
+            </div>
+            <div class="card-body p-4">
+                <!-- 本周 / 本月 对比 -->
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <div class="text-center p-3 rounded bg-light">
+                            <p class="text-muted small mb-1">本周专注</p>
+                            <h5 class="mb-0 text-primary">
+                                {% if week_minutes >= 60 %}{{ week_minutes // 60 }}h {{ week_minutes % 60 }}m
+                                {% else %}{{ week_minutes }} 分钟{% endif %}
+                            </h5>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-center p-3 rounded bg-light">
+                            <p class="text-muted small mb-1">本月专注</p>
+                            <h5 class="mb-0 text-success">
+                                {% if month_minutes >= 60 %}{{ month_minutes // 60 }}h {{ month_minutes % 60 }}m
+                                {% else %}{{ month_minutes }} 分钟{% endif %}
+                            </h5>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 学习热力图 -->
+                <p class="small text-muted mb-2">学习热力图（最近12周）</p>
+                <div class="d-flex gap-1 mb-2 overflow-auto pb-1">
+                    {% for week in heatmap_weeks %}
+                    <div class="d-flex flex-column gap-1">
+                        {% for day in week %}
+                        <div class="heatmap-cell heatmap-l{{ day.level }}" title="{{ day.date }}: {{ day.minutes }} 分钟"></div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="d-flex align-items-center gap-2 justify-content-end mb-4" style="font-size: 11px; color: #64748b;">
+                    <span>少</span>
+                    <span class="heatmap-cell"></span>
+                    <span class="heatmap-cell heatmap-l1"></span>
+                    <span class="heatmap-cell heatmap-l2"></span>
+                    <span class="heatmap-cell heatmap-l3"></span>
+                    <span class="heatmap-cell heatmap-l4"></span>
+                    <span>多</span>
+                </div>
+
+                <!-- 月度专注时长柱状图 -->
+                <p class="small text-muted mb-2">月度专注时长</p>
+                <div class="monthly-chart mb-4">
+                    {% set max_month = monthly_data|map(attribute='minutes')|max %}
+                    {% if max_month == 0 %}{% set max_month = 1 %}{% endif %}
+                    {% for m in monthly_data %}
+                    <div class="monthly-bar-item">
+                        <div class="monthly-bar" style="height: {{ (m.minutes / max_month * 100)|int }}%;" title="{{ m.label }}: {{ m.minutes }} 分钟"></div>
+                        <span class="monthly-bar-label">{{ m.label }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- 番茄钟统计 -->
+                <div class="d-flex align-items-center p-3 rounded" style="background: rgba(239, 68, 68, 0.06);">
+                    <div class="me-3" style="color: #ef4444;"><i class="bi bi-tomato fs-3"></i></div>
+                    <div>
+                        <h5 class="mb-0">{{ pomodoro_count }}</h5>
+                        <p class="text-muted small mb-0">累计完成番茄钟</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

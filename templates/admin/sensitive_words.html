@@ -1,0 +1,61 @@
+{% extends "admin/base.html" %}
+
+{% block title %}敏感词管理 - {{ config('system_name') or '专注自习室' }}{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-shield-check"></i> 敏感词管理</h2>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="card-title mb-3">添加敏感词</h5>
+        <form method="post" action="{{ url_for('admin_sensitive_words') }}">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <input type="text" class="form-control" name="word" placeholder="敏感词" required>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="level">
+                        <option value="low">低</option>
+                        <option value="medium" selected>中</option>
+                        <option value="high">高</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">添加</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>敏感词</th>
+                    <th>等级</th>
+                    <th>添加时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for w in words %}
+                <tr>
+                    <td>{{ w.word }}</td>
+                    <td>
+                        <span class="badge bg-{{ 'danger' if w.level == 'high' else ('warning' if w.level == 'medium' else 'info') }}">{{ w.level }}</span>
+                    </td>
+                    <td>{{ w.created_at[:16] if w.created_at else '-' }}</td>
+                    <td>
+                        <form method="post" action="{{ url_for('admin_sensitive_word_delete', word_id=w.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

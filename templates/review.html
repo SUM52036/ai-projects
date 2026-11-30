@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}评价预约 - {{ config('system_name') or '专注自习室' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="sel-heading mb-4">
+                    <i class="bi bi-star sel-icon"></i>
+                    <span>评价自习室</span>
+                </div>
+                <p class="text-muted">
+                    自习室：<strong>{{ reservation.seat.room.name }}</strong> &nbsp;|&nbsp;
+                    座位：<strong>{{ reservation.seat.seat_number }}</strong>
+                </p>
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">评分</label>
+                        <select class="form-select" name="rating">
+                            <option value="5">5 星 - 非常满意</option>
+                            <option value="4">4 星 - 满意</option>
+                            <option value="3">3 星 - 一般</option>
+                            <option value="2">2 星 - 不满意</option>
+                            <option value="1">1 星 - 非常不满意</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">评价内容</label>
+                        <textarea class="form-control" name="content" rows="4" required placeholder="请输入您的评价..."></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">提交评价</button>
+                        <a href="{{ url_for('reservations') }}" class="btn btn-outline-secondary">返回</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

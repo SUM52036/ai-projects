@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.deepseek.com; img-src 'self' data:;">
+    <title>{% block title %}{{ config('system_name') or '专注自习室' }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap-icons/bootstrap-icons.css') }}">
+    {% block extra_css %}{% endblock %}
+    {% block fixed_css %}{% endblock %}
+</head>
+<body>
+    <nav class="user-navbar">
+        <div class="user-navbar-inner">
+            <a class="user-navbar-brand" href="{{ url_for('index') }}">
+                <span class="brand-icon"><i class="bi bi-book-half"></i></span>
+                <span class="brand-name">{{ config('system_name') or '专注自习室' }}</span>
+            </a>
+            <button class="user-navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <i class="bi bi-list"></i>
+            </button>
+            <div class="collapse user-navbar-collapse" id="navbarNav">
+                <ul class="user-navbar-nav">
+                    <li class="nav-item">
+                        <a class="user-nav-link {{ 'active' if request.endpoint == 'index' }}" href="{{ url_for('index') }}">首页</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="user-nav-link {{ 'active' if request.endpoint == 'rooms' or request.endpoint == 'room_detail' }}" href="{{ url_for('rooms') }}">自习室</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="user-nav-link {{ 'active' if request.endpoint == 'reservations' }}" href="{{ url_for('reservations') }}">我的预约</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="user-nav-link {{ 'active' if request.endpoint == 'focus_sessions' }}" href="{{ url_for('focus_sessions') }}">专注记录</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="user-nav-link {{ 'active' if request.endpoint == 'reviews' }}" href="{{ url_for('reviews') }}">评价</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="user-nav-link {{ 'active' if request.endpoint == 'announcements' }}" href="{{ url_for('announcements') }}">公告</a>
+                    </li>
+                </ul>
+                <ul class="user-navbar-nav ms-auto">
+                    {% if session.get('user_id') %}
+                    <li class="nav-item">
+                        <a class="user-nav-link user-chip" href="{{ url_for('profile') }}">
+                            {% if user and user.avatar %}
+                            <img src="{{ url_for('static', filename=user.avatar) }}" alt="头像" style="width:24px;height:24px;border-radius:50%;object-fit:cover;margin-right:4px;">
+                            {% else %}
+                            <i class="bi bi-person-circle"></i>
+                            {% endif %}
+                            {{ session.get('username', '用户') }}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="user-nav-link user-logout" href="{{ url_for('logout') }}">退出</a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="user-nav-link user-login" href="{{ url_for('login') }}">登录</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'danger' else ('warning' if category == 'warning' else ('success' if category == 'success' else 'info')) }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="text-center text-muted py-4 mt-auto border-top">
+        <div class="container">
+            <small>&copy; {{ now.year if now else 2026 }} 专注自习室预约系统</small>
+        </div>
+    </footer>
+
+    {% block ai_chat %}{% endblock %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (function() {
+        var CACHE_DURATION = 5 * 60 * 1000;
+        var CACHED_ROUTES = ['/', '/rooms', '/reservations', '/focus', '/focus_sessions', '/reviews'];
+
+        function getPageKey(url) {
+            var parts = url.split('?');
+            return parts[0];
+        }
+
+        function cachePageData(url, data) {
+            if (!CACHED_ROUTES.includes(getPageKey(url))) return;
+            var cache = {
+                timestamp: Date.now(),
+                data: data
+            };
+            try {
+                sessionStorage.setItem('page_cache_' + url, JSON.stringify(cache));
+            } catch (e) {}
+        }
+
+        function getCachedPageData(url) {
+            if (!CACHED_ROUTES.includes(getPageKey(url))) return null;
+            try {
+                var cacheStr = sessionStorage.getItem('page_cache_' + url);
+                if (!cacheStr) return null;
+                var cache = JSON.parse(cacheStr);
+                if (Date.now() - cache.timestamp > CACHE_DURATION) {
+                    sessionStorage.removeItem('page_cache_' + url);
+                    return null;
+                }
+                return cache.data;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var mainContent = document.querySelector('main');
+
+            document.addEventListener('click', function(e) {
+                var link = e.target.closest('a');
+                if (!link || link.target === '_blank' || link.href.startsWith('http')) return;
+
+                var url = link.getAttribute('href');
+                if (!url || url.startsWith('#')) return;
+
+                if (CACHED_ROUTES.includes(getPageKey(url))) {
+                    e.preventDefault();
+
+                    if (mainContent) {
+                        mainContent.classList.add('page-transitioning');
+                    }
+
+                    setTimeout(function() {
+                        window.location.href = url;
+                    }, 200);
+                }
+            });
+
+            var form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function() {
+                    if (mainContent) {
+                        mainContent.classList.add('page-transitioning');
+                    }
+                });
+            }
+        });
+    })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

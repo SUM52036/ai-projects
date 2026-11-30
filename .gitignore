@@ -1,0 +1,32 @@
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.cache/
+
+# 运行时产物（部署后由平台重新生成，不入库）
+focus_room.db
+*.db
+*.sqlite
+*.sqlite3
+logs/
+*.log
+
+# 本地工具与密钥
+cloudflared.exe
+cloudflared/
+.env
+.idea/
+.vscode/
+*.swp
+.DS_Store

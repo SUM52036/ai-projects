@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}用户评价 - {{ config('system_name') or '专注自习室' }}{% endblock %}
+
+{% block content %}
+<div class="sel-heading mb-4">
+    <i class="bi bi-star sel-icon"></i>
+    <span>用户评价</span>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="d-flex align-items-center gap-2 flex-wrap">
+            <label class="form-label mb-0 me-2">按自习室筛选：</label>
+            <select name="room_id" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="0">全部自习室</option>
+                {% for r in rooms %}
+                <option value="{{ r.id }}" {{ 'selected' if current_room == r.id }}>{{ r.name }}</option>
+                {% endfor %}
+            </select>
+            <a href="{{ url_for('reviews') }}" class="btn btn-outline-secondary btn-sm ms-2">重置</a>
+        </form>
+    </div>
+</div>
+
+{% if reviews %}
+<div class="card">
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            {% for review in reviews %}
+            <div class="list-group-item py-3">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <div>
+                        <span class="fw-bold">{{ review.user.username if review.user else '匿名' }}</span>
+                        {% if review.room %}
+                        <span class="badge bg-light text-secondary ms-2"><i class="bi bi-door-open"></i> {{ review.room.name }}</span>
+                        {% endif %}
+                        {% if review.seat_number %}
+                        <span class="badge bg-light text-secondary ms-2"><i class="bi bi-grid-3x3"></i> 座位 {{ review.seat_number }}</span>
+                        {% endif %}
+                        <span class="ms-2">
+                            {% for i in range(review.rating) %}<i class="bi bi-star-fill text-warning small"></i>{% endfor %}
+                            {% for i in range(5 - review.rating) %}<i class="bi bi-star text-secondary small"></i>{% endfor %}
+                        </span>
+                    </div>
+                    <small class="text-muted">{{ review.created_at }}</small>
+                </div>
+                <p class="mb-0">{{ review.content }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        {% for p in range(1, pagination.pages + 1) %}
+        <li class="page-item {{ 'active' if p == pagination.page else '' }}">
+            <a class="page-link" href="{{ url_for('reviews', page=p, room_id=current_room) }}">{{ p }}</a>
+        </li>
+        {% endfor %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-chat-square-text text-muted" style="font-size: 3rem;"></i>
+    <p class="text-muted mt-3">暂无评价，预约完成后可提交评价</p>
+    <a href="{{ url_for('rooms') }}" class="btn btn-primary mt-2"><i class="bi bi-door-open"></i> 去预约自习室</a>
+</div>
+{% endif %}
+{% endblock %}

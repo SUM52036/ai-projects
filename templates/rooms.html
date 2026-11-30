@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}自习室 - {{ config('system_name') or '专注自习室' }}{% endblock %}
+
+{% block content %}
+<div class="home-section-title">
+    <h3>自习室一览</h3>
+    <a href="{{ url_for('index') }}">返回首页 &laquo;</a>
+</div>
+
+<div class="room-grid">
+    {% for room in rooms %}
+    <a href="{{ url_for('room_detail', room_id=room.id) }}" class="room-mini">
+        <img src="{{ url_for('static', filename='images/room' + room.id|string + '.jpg') }}"
+             alt="{{ room.name }}"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+        <div style="display:none;width:100%;height:130px;background:linear-gradient(135deg,#e2e8f0,#cbd5e1);align-items:center;justify-content:center;color:#94a3b8;font-size:2rem;">
+            <i class="bi bi-building"></i>
+        </div>
+        <div class="room-mini-body">
+            <div class="room-mini-name">
+                <i class="bi bi-building text-muted me-1"></i>{{ room.name }}
+            </div>
+            <div class="room-mini-meta">
+                <span class="avail {{ 'full' if room.available <= 0 else '' }}">
+                    {{ room.available }} 座可用
+                </span>
+                <span><i class="bi bi-geo-alt"></i> {{ room.location or '—' }}</span>
+            </div>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}

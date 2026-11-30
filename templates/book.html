@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}预约座位 - {{ seat.seat_number }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="sel-heading mb-4">
+                    <i class="bi bi-calendar-plus sel-icon"></i>
+                    <span>预约座位</span>
+                </div>
+                <p class="text-muted">
+                    自习室：<strong>{{ seat.room.name }}</strong> &nbsp;|&nbsp;
+                    座位：<strong>{{ seat.seat_number }}</strong>
+                </p>
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">开始日期</label>
+                        <input type="date" class="form-control" name="start_date" required
+                               min="{{ default_start.strftime('%Y-%m-%d') }}"
+                               max="{{ max_date }}"
+                               value="{{ last_date if last_date else default_start.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">开始时间</label>
+                        <input type="time" class="form-control" name="start_time" required
+                               value="{{ last_time if last_time else default_start.strftime('%H:%M') }}">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">预约时长</label>
+                        <select class="form-select" name="duration">
+                            <option value="30">30 分钟</option>
+                            <option value="60" selected>1 小时</option>
+                            <option value="90">1.5 小时</option>
+                            <option value="120">2 小时</option>
+                            <option value="180">3 小时</option>
+                            <option value="240">4 小时</option>
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> 确认预约</button>
+                        <a href="{{ url_for('room_detail', room_id=seat.room_id) }}" class="btn btn-outline-secondary">返回</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

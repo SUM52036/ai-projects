@@ -1,0 +1,239 @@
+{% extends "admin/base.html" %}
+
+{% block title %}管理后台 - {{ config('system_name') or '专注自习室' }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.stat-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1px solid #eef0f4;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 100%;
+    transition: box-shadow 0.2s;
+}
+.stat-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.stat-info .stat-label {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    margin-bottom: 6px;
+}
+.stat-info .stat-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1;
+}
+.stat-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+.icon-blue { background: #eff6ff; color: #3b82f6; }
+.icon-green { background: #ecfdf5; color: #10b981; }
+.icon-orange { background: #fff7ed; color: #f59e0b; }
+.icon-red { background: #fef2f2; color: #ef4444; }
+.icon-indigo { background: #eef2ff; color: #6366f1; }
+.icon-cyan { background: #ecfeff; color: #06b6d4; }
+.chart-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #eef0f4;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    padding: 20px;
+    height: 100%;
+}
+.chart-card .chart-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1e293b;
+    margin-bottom: 16px;
+}
+.chart-box { width: 100%; height: 300px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h4 class="mb-1">管理概览</h4>
+    <small class="text-muted">实时统计数据</small>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-info">
+                <div class="stat-label">总用户数</div>
+                <div class="stat-value">{{ stats.users }}</div>
+            </div>
+            <div class="stat-icon-box icon-blue"><i class="bi bi-people"></i></div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-info">
+                <div class="stat-label">今日预约</div>
+                <div class="stat-value">{{ stats.today_reservations }}</div>
+            </div>
+            <div class="stat-icon-box icon-green"><i class="bi bi-calendar-check"></i></div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-info">
+                <div class="stat-label">预约总数</div>
+                <div class="stat-value">{{ stats.reservations }}</div>
+            </div>
+            <div class="stat-icon-box icon-orange"><i class="bi bi-journal-text"></i></div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-info">
+                <div class="stat-label">违约率</div>
+                <div class="stat-value">{{ stats.violation_rate }}%</div>
+            </div>
+            <div class="stat-icon-box icon-red"><i class="bi bi-exclamation-triangle"></i></div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-info">
+                <div class="stat-label">自习室数量</div>
+                <div class="stat-value">{{ stats.rooms }}</div>
+            </div>
+            <div class="stat-icon-box icon-indigo"><i class="bi bi-door-open"></i></div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-info">
+                <div class="stat-label">座位总数</div>
+                <div class="stat-value">{{ stats.seats }}</div>
+            </div>
+            <div class="stat-icon-box icon-cyan"><i class="bi bi-grid-3x3-gap"></i></div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-info">
+                <div class="stat-label">违约总数</div>
+                <div class="stat-value">{{ stats.no_shows }}</div>
+            </div>
+            <div class="stat-icon-box icon-red"><i class="bi bi-x-octagon"></i></div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表区 -->
+<div class="row g-3">
+    <div class="col-xl-8">
+        <div class="chart-card">
+            <div class="chart-title">预约趋势（近7天）</div>
+            <div id="trendChart" class="chart-box"></div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="chart-card">
+            <div class="chart-title">自习室预约分布</div>
+            <div id="roomChart" class="chart-box"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+(function() {
+    var trendDates = {{ trend_dates | tojson }};
+    var trendValues = {{ trend_values | tojson }};
+    var roomNames = {{ room_names | tojson }};
+    var roomCounts = {{ room_counts | tojson }};
+
+    // 预约趋势折线图
+    var trendChart = echarts.init(document.getElementById('trendChart'));
+    trendChart.setOption({
+        tooltip: { trigger: 'axis' },
+        grid: { left: 40, right: 20, top: 30, bottom: 30 },
+        xAxis: {
+            type: 'category',
+            data: trendDates,
+            axisLine: { lineStyle: { color: '#e2e8f0' } },
+            axisLabel: { color: '#94a3b8', fontSize: 11 }
+        },
+        yAxis: {
+            type: 'value',
+            minInterval: 1,
+            axisLine: { show: false },
+            axisTick: { show: false },
+            splitLine: { lineStyle: { color: '#f1f5f9' } },
+            axisLabel: { color: '#94a3b8', fontSize: 11 }
+        },
+        series: [{
+            data: trendValues,
+            type: 'line',
+            smooth: true,
+            symbol: 'circle',
+            symbolSize: 7,
+            lineStyle: { color: '#3b82f6', width: 2 },
+            itemStyle: { color: '#3b82f6' },
+            areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: 'rgba(59,130,246,0.25)' },
+                    { offset: 1, color: 'rgba(59,130,246,0.02)' }
+                ])
+            }
+        }]
+    });
+
+    // 自习室预约分布柱状图
+    var roomChart = echarts.init(document.getElementById('roomChart'));
+    roomChart.setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+        grid: { left: 40, right: 20, top: 30, bottom: 40 },
+        xAxis: {
+            type: 'category',
+            data: roomNames,
+            axisLine: { lineStyle: { color: '#e2e8f0' } },
+            axisLabel: { color: '#94a3b8', fontSize: 11, interval: 0, rotate: roomNames.length > 4 ? 30 : 0 }
+        },
+        yAxis: {
+            type: 'value',
+            minInterval: 1,
+            axisLine: { show: false },
+            axisTick: { show: false },
+            splitLine: { lineStyle: { color: '#f1f5f9' } },
+            axisLabel: { color: '#94a3b8', fontSize: 11 }
+        },
+        series: [{
+            data: roomCounts,
+            type: 'bar',
+            barWidth: '50%',
+            itemStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: '#3b82f6' },
+                    { offset: 1, color: '#93c5fd' }
+                ]),
+                borderRadius: [4, 4, 0, 0]
+            }
+        }]
+    });
+
+    window.addEventListener('resize', function() {
+        trendChart.resize();
+        roomChart.resize();
+    });
+})();
+</script>
+{% endblock %}

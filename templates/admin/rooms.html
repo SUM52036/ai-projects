@@ -1,0 +1,93 @@
+{% extends "admin/base.html" %}
+
+{% block title %}自习室管理 - {{ config('system_name') or '专注自习室' }}{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-door-open"></i> 自习室管理</h2>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <h5 class="card-title mb-3">新增自习室</h5>
+        <form method="post" action="{{ url_for('admin_room_create') }}" enctype="multipart/form-data">
+            <div class="row g-3">
+                <div class="col-md-2">
+                    <input type="text" class="form-control" name="name" placeholder="名称" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="text" class="form-control" name="description" placeholder="描述">
+                </div>
+                <div class="col-md-2">
+                    <input type="text" class="form-control" name="location" placeholder="位置">
+                </div>
+                <div class="col-md-1">
+                    <input type="number" class="form-control" name="capacity" placeholder="容量" min="0">
+                </div>
+                <div class="col-md-3">
+                    <input type="file" class="form-control" name="image" accept="image/*">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">新增</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for r in rooms %}
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" action="{{ url_for('admin_room_edit', room_id=r.id) }}" enctype="multipart/form-data">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title mb-0">{{ r.name }}</h5>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="is_active" {{ 'checked' if r.is_active else '' }}>
+                            <label class="form-check-label">启用</label>
+                        </div>
+                    </div>
+
+                    <!-- 图片预览与上传 -->
+                    <div class="mb-3 d-flex align-items-center gap-3">
+                        <img src="{{ url_for('static', filename='images/room' + r.id|string + '.jpg') }}"
+                             alt="{{ r.name }}"
+                             class="rounded"
+                             style="width: 120px; height: 75px; object-fit: cover; background: #f1f5f9;"
+                             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                        <div class="text-muted small"
+                             style="display:none;width:120px;height:75px;background:#f1f5f9;border-radius:6px;align-items:center;justify-content:center;">
+                            <i class="bi bi-image"></i> 暂无图片
+                        </div>
+                        <div class="flex-grow-1">
+                            <label class="form-label small text-muted mb-1">更换封面图</label>
+                            <input type="file" class="form-control form-control-sm" name="image" accept="image/*">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <input type="text" class="form-control" name="name" value="{{ r.name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <input type="text" class="form-control" name="description" value="{{ r.description or '' }}" placeholder="描述">
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <input type="text" class="form-control" name="location" value="{{ r.location or '' }}" placeholder="位置">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control" name="capacity" value="{{ r.capacity or 0 }}" placeholder="容量">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                    </div>
+                </form>
+                <form method="post" action="{{ url_for('admin_room_delete', room_id=r.id) }}" class="mt-2">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('确认删除？')">删除</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
