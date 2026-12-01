@@ -1,3 +1,14 @@
+---
+title: 专注自习室预约系统
+emoji: 📚
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+license: mit
+---
+
 # 专注自习室预约系统
 
 > Flask + SQLite + Bootstrap 5 实现的毕业设计项目——专注自习室座位预约管理平台。
