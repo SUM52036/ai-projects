@@ -6,7 +6,6 @@ colorTo: indigo
 sdk: docker
 app_port: 7860
 pinned: false
-license: mit
 ---
 
 # 专注自习室预约系统
@@ -190,7 +189,3 @@ python app.py
 ### 敏感词过滤
 
 用户提交评价时，`SensitiveWordService.filter_text()` 会扫描内容中是否包含词库中的敏感词，包含则拒绝提交。
-
-## License
-
-仅供毕业设计学习参考使用。
